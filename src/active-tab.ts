@@ -16,46 +16,48 @@ const SWIFT = `
 import ApplicationServices
 import AppKit
 func attr(_ e: AXUIElement, _ a: String) -> AnyObject? { var v: AnyObject?; AXUIElementCopyAttributeValue(e, a as CFString, &v); return v }
-func isTab(_ e: AXUIElement) -> Bool { (attr(e, kAXRoleDescriptionAttribute) as? String) == "sortable" }
-/** The element that holds the tab buttons: found once by a full search, then reused. */
+// Other draggable ("sortable") items exist, such as sidebar rows, so a tab is a sortable with Orca's tab class.
+func isActiveTab(_ e: AXUIElement) -> Bool {
+  guard (attr(e, kAXRoleDescriptionAttribute) as? String) == "sortable", let classes = attr(e, "AXDOMClassList") as? [String] else { return false }
+  return classes.contains("text-tab-active-foreground")
+}
+/** The element that holds the active tab button: found by a full search, then reused. */
 func findBar() -> AXUIElement? {
   guard let app = NSRunningApplication.runningApplications(withBundleIdentifier: "com.stablyai.orca").first else { return nil }
   var queue: [AXUIElement] = [AXUIElementCreateApplication(app.processIdentifier)]; var seen = 0
   while !queue.isEmpty && seen < 5000 {
     let e = queue.removeFirst(); seen += 1
     guard let kids = attr(e, kAXChildrenAttribute) as? [AXUIElement] else { continue }
-    if kids.contains(where: isTab) { return e }
+    if kids.contains(where: isActiveTab) { return e }
     queue.append(contentsOf: kids)
   }
   return nil
 }
-/** nil when the bar is gone (Orca redrew it); "" when no tab is active. */
+/** nil when the bar is gone or no longer holds the active tab (Orca redrew it, or a workspace switch). */
 func activeTitle(_ bar: AXUIElement) -> String? {
-  guard let kids = attr(bar, kAXChildrenAttribute) as? [AXUIElement], kids.contains(where: isTab) else { return nil }
-  for e in kids where isTab(e) {
-    if let classes = attr(e, "AXDOMClassList") as? [String], classes.contains("text-tab-active-foreground") {
-      let title = attr(e, kAXTitleAttribute) as? String ?? ""
-      // The title reads "<status> <name> Close tab <name>"; the name after "Close tab " is clean.
-      if let r = title.range(of: "Close tab ", options: .backwards) { return String(title[r.upperBound...]) }
-      return title
-    }
-  }
-  return ""
+  guard let kids = attr(bar, kAXChildrenAttribute) as? [AXUIElement], let e = kids.first(where: isActiveTab) else { return nil }
+  let title = attr(e, kAXTitleAttribute) as? String ?? ""
+  // The title reads "<status> <name> Close tab <name>"; the name after "Close tab " is clean.
+  if let r = title.range(of: "Close tab ", options: .backwards) { return String(title[r.upperBound...]) }
+  return title
 }
 setvbuf(stdout, nil, _IOLBF, 0)
 var last = "\\u{0}"
 var bar: AXUIElement? = nil
 while getppid() != 1 {
-  if bar == nil { bar = findBar() }
-  var t = ""
-  if let b = bar { if let found = activeTitle(b) { t = found } else { bar = nil; continue } }
-  if t != last { print(t); last = t }
+  var t = bar.flatMap(activeTitle)
+  if t == nil {
+    // One full search when the remembered bar stops working; "" when no tab is active anywhere.
+    bar = findBar()
+    t = bar.flatMap(activeTitle)
+  }
+  if (t ?? "") != last { last = t ?? ""; print(last) }
   usleep(bar == nil ? 500_000 : 100_000)
 }
 `
 
 const DIR = join(homedir(), 'Library', 'Caches', 'orca-folder-tree')
-const BIN = join(DIR, 'active-tab-v2')
+const BIN = join(DIR, 'active-tab-v3')
 
 let child: ChildProcess | null = null
 let title = ''
@@ -70,8 +72,8 @@ let ready: Promise<void> | null = null
 async function compile(): Promise<void> {
   if (await stat(BIN).then(() => true, () => false)) return
   await mkdir(DIR, { recursive: true })
-  await writeFile(join(DIR, 'active-tab-v2.swift'), SWIFT)
-  await run('/usr/bin/swiftc', ['-O', join(DIR, 'active-tab-v2.swift'), '-o', BIN], { timeout: 120_000 })
+  await writeFile(join(DIR, 'active-tab-v3.swift'), SWIFT)
+  await run('/usr/bin/swiftc', ['-O', join(DIR, 'active-tab-v3.swift'), '-o', BIN], { timeout: 120_000 })
 }
 
 /** Starts the helper once; resolves after its first line, so the first answer is already right. */
