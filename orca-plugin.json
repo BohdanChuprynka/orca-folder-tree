@@ -1,0 +1,42 @@
+{
+  "manifestVersion": 2,
+  "id": "folder-tree",
+  "name": "Folder Tree",
+  "version": "0.7.0",
+  "description": "A file explorer panel that follows your terminals: it shows the folder of the active tab and moves with cd. macOS.",
+  "author": {
+    "name": "Bohdan Chuprynka",
+    "url": "https://bohdanchuprynka.com"
+  },
+  "license": "MIT",
+  "repository": "https://github.com/BohdanChuprynka/orca-folder-tree",
+  "homepage": "https://github.com/BohdanChuprynka/orca-folder-tree",
+  "engines": {
+    "orca": ">=1.4.257"
+  },
+  "execution": "trusted-worker",
+  "pluginApi": 1,
+  "main": "src/worker.ts",
+  "contributes": {
+    "panels": [
+      {
+        "id": "folder-tree",
+        "title": "Folder Tree",
+        "icon": "folder",
+        "entry": "src/panel.tsx",
+        "ui": "components"
+      }
+    ]
+  },
+  "capabilities": [
+    {
+      "kind": "storage:own"
+    },
+    {
+      "kind": "workspace:read"
+    },
+    {
+      "kind": "workspace:write"
+    }
+  ]
+}
