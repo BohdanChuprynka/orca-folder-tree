@@ -27,6 +27,15 @@ test('a file path lists its folder and selects the file', async () => {
   assert.deepEqual(answer.entries.map((e) => e.name), ['note.md'])
 })
 
+test('opens a folder whose name ends in a space', async () => {
+  const dir = join(mkdtempSync(join(tmpdir(), 'ft-')), 'Acme Group ')
+  mkdirSync(dir)
+  writeFileSync(join(dir, 'a.md'), '')
+  const answer = await main.listDir(dir, false)
+  assert.equal(answer.path, dir)
+  assert.deepEqual(answer.entries.map((e) => e.name), ['a.md'])
+})
+
 test('a symlink to a folder shows as a folder', async () => {
   const dir = mkdtempSync(join(tmpdir(), 'ft-'))
   mkdirSync(join(dir, 'real'))

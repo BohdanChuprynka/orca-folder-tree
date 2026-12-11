@@ -11,9 +11,9 @@ import { dirname, join, relative, resolve, sep } from 'node:path'
 // ponytail: cap per folder keeps the panel under Orca's 5000-node render limit.
 export const MAX_ENTRIES = 400
 
-export function expand(path: string): string {
-  const p = path.trim()
-  if (!p || p === '~') return homedir()
+/** Never trims: folder names can end in a space. */
+export function expand(p: string): string {
+  if (!p.trim() || p === '~') return homedir()
   if (p.startsWith('~/')) return join(homedir(), p.slice(2))
   return resolve(p)
 }

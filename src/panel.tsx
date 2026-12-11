@@ -79,7 +79,8 @@ async function go(path: string): Promise<void> {
 
 /** Like Finder's Go to Folder: a folder opens; a file opens its folder and selects it. */
 async function goTo(raw: string): Promise<void> {
-  const path = raw.trim()
+  // Drop pasted line breaks and leading spaces only: a folder name can end in a space.
+  const path = raw.replace(/^\s+|[\r\n]+$/g, '')
   if (!path) return
   try {
     const answer = await plugin.request('dir.list', { path, hidden: read(showHidden) })
