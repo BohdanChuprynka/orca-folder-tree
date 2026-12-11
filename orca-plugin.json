@@ -2,7 +2,7 @@
   "manifestVersion": 2,
   "id": "folder-tree",
   "name": "Folder Tree",
-  "version": "0.7.1",
+  "version": "0.7.2",
   "description": "A file explorer panel that follows your terminals: it shows the folder of the active tab and moves with cd. macOS.",
   "author": {
     "name": "Bohdan Chuprynka",
